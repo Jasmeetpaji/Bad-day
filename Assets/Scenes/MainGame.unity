@@ -244,7 +244,7 @@ Transform:
   m_GameObject: {fileID: 22947393}
   serializedVersion: 2
   m_LocalRotation: {x: -0, y: -0.46255603, z: -0, w: -0.88659006}
-  m_LocalPosition: {x: 113.43, y: 9.51, z: 97}
+  m_LocalPosition: {x: 113.43, y: 9.662, z: 97}
   m_LocalScale: {x: 1, y: 1, z: 1}
   m_ConstrainProportionsScale: 0
   m_Children:
@@ -1304,6 +1304,60 @@ Transform:
   m_CorrespondingSourceObject: {fileID: 2256499731112335595, guid: ff2282751a395394fa667b49109932af, type: 3}
   m_PrefabInstance: {fileID: 1614326996}
   m_PrefabAsset: {fileID: 0}
+--- !u!1 &532158714
+GameObject:
+  m_ObjectHideFlags: 0
+  m_CorrespondingSourceObject: {fileID: 0}
+  m_PrefabInstance: {fileID: 0}
+  m_PrefabAsset: {fileID: 0}
+  serializedVersion: 6
+  m_Component:
+  - component: {fileID: 532158716}
+  - component: {fileID: 532158715}
+  m_Layer: 0
+  m_Name: WeatherManager
+  m_TagString: Untagged
+  m_Icon: {fileID: 0}
+  m_NavMeshLayer: 0
+  m_StaticEditorFlags: 0
+  m_IsActive: 1
+--- !u!114 &532158715
+MonoBehaviour:
+  m_ObjectHideFlags: 0
+  m_CorrespondingSourceObject: {fileID: 0}
+  m_PrefabInstance: {fileID: 0}
+  m_PrefabAsset: {fileID: 0}
+  m_GameObject: {fileID: 532158714}
+  m_Enabled: 1
+  m_EditorHideFlags: 0
+  m_Script: {fileID: 11500000, guid: e117b1138cdc52444adfb6d58cb38b4c, type: 3}
+  m_Name: 
+  m_EditorClassIdentifier: '::'
+  morningSkybox: {fileID: 2100000, guid: d9dca9ae1786c394f9e79c637aa9a7bf, type: 2}
+  eveningSkybox: {fileID: 2100000, guid: e391f00234292cc4f935308c11cf0e54, type: 2}
+  nightSkybox: {fileID: 2100000, guid: 369b9ebe3a62b904dbc19bd332b44086, type: 2}
+  sun: {fileID: 0}
+  morningIntensity: 1.2
+  eveningIntensity: 0.6
+  nightIntensity: 0.15
+  automaticCycle: 0
+  timePerWeather: 60
+  transitionDuration: 5
+--- !u!4 &532158716
+Transform:
+  m_ObjectHideFlags: 0
+  m_CorrespondingSourceObject: {fileID: 0}
+  m_PrefabInstance: {fileID: 0}
+  m_PrefabAsset: {fileID: 0}
+  m_GameObject: {fileID: 532158714}
+  serializedVersion: 2
+  m_LocalRotation: {x: 0, y: 0, z: 0, w: 1}
+  m_LocalPosition: {x: 129.71736, y: 8.86284, z: 105.7319}
+  m_LocalScale: {x: 1, y: 1, z: 1}
+  m_ConstrainProportionsScale: 0
+  m_Children: []
+  m_Father: {fileID: 0}
+  m_LocalEulerAnglesHint: {x: 0, y: 0, z: 0}
 --- !u!4 &532195138 stripped
 Transform:
   m_CorrespondingSourceObject: {fileID: 5456056596174302516, guid: ce2204ad7743b3445befdd8da95cda27, type: 3}
@@ -5686,3 +5740,4 @@ SceneRoots:
   - {fileID: 1159316744}
   - {fileID: 1995633045}
   - {fileID: 1227900452}
+  - {fileID: 532158716}
