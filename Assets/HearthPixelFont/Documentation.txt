@@ -1,0 +1,23 @@
+Hearth
+
+Documentation. 1 pixel font, each as a TextMesh Pro font asset made from its bitmap
+(point filtered, so crisp) and as TTF.
+
+  Hearth/Hearth_TMP.asset   crisp at font size 8 and its multiples
+  <Font>/<Font> <Style> TMP     the Bold, Bold Italic, Italic, Outline styles
+  <Font>/<Font>[-Style].ttf   the outline fonts, for a dynamic TMP asset of your own
+  <Font>/BMFont/              the bitmap fonts the TMP assets are made of
+  Demo/HearthPixelFontDemo.unity   every font at 1x to 4x in each style; type your own text to try it
+
+Bold and italic: each font's asset has its Bold, Italic and Bold Italic set in its Font Weights, so
+<b>, <i> and the Bold and Italic buttons on a text use the drawn styles. Outline is a ring round
+each character at the Regular's spacing: set it under the Regular text in another colour.
+
+Keep the text on a canvas scaled by whole numbers (PixelCanvas does it) and at whole-pixel positions.
+
+Needs Unity 6.3 or later and TextMesh Pro's Essential Resources (Window > TextMeshPro > Import
+TMP Essential Resources; Unity offers it when a TMP text first shows).
+
+
+Each file carries its type's prefix (T_ texture, M_ material, PF_ prefab, L_ scene, SH_ shader, AN_ clip,
+AC_ controller, A_ audio, SM_ mesh, F_ font, DA_ data asset); this guide names files without it.
