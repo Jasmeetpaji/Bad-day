@@ -2,7 +2,7 @@ using UnityEngine;
 using System.Collections;
 public class WeatherCycle : MonoBehaviour
 {
-    [Header("Your Skybox Materials")]
+    [Header("Skybox Materials")]
     public Material morningSkybox;
     public Material eveningSkybox;
     public Material nightSkybox;
@@ -17,8 +17,22 @@ public class WeatherCycle : MonoBehaviour
     public float timePerWeather = 120f;
     public float transitionDuration = 5f;
     private int currentWeather = 0;
+    private float timer = 0f;
     private Coroutine transitionCoroutine;
-    private float timer;
+    public int CurrentWeather => currentWeather;
+    public string CurrentWeatherName
+    {
+        get
+        {
+            switch (currentWeather)
+            {
+                case 0: return "Morning";
+                case 1: return "Evening";
+                case 2: return "Night";
+                default: return "Unknown";
+            }
+        }
+    }
     void Start()
     {
         ApplyWeatherInstantly(0);
@@ -52,23 +66,33 @@ public class WeatherCycle : MonoBehaviour
         currentWeather = weather;
         Material selectedSkybox = GetSkybox(weather);
         if (selectedSkybox != null)
+        {
             RenderSettings.skybox = selectedSkybox;
+        }
         if (sun != null)
+        {
             sun.intensity = GetIntensity(weather);
+        }
         DynamicGI.UpdateEnvironment();
     }
     IEnumerator ChangeWeather(int weather)
     {
-        float startIntensity = sun != null ? sun.intensity : 0f;
+        float startIntensity = sun != null
+            ? sun.intensity
+            : 0f;
         float targetIntensity = GetIntensity(weather);
         Material selectedSkybox = GetSkybox(weather);
         if (selectedSkybox != null)
+        {
             RenderSettings.skybox = selectedSkybox;
+        }
         float elapsed = 0f;
         while (elapsed < transitionDuration)
         {
             elapsed += Time.deltaTime;
-            float t = Mathf.Clamp01(elapsed / transitionDuration);
+            float t = transitionDuration > 0f
+                ? Mathf.Clamp01(elapsed / transitionDuration)
+                : 1f;
             if (sun != null)
             {
                 sun.intensity = Mathf.Lerp(
@@ -80,7 +104,9 @@ public class WeatherCycle : MonoBehaviour
             yield return null;
         }
         if (sun != null)
+        {
             sun.intensity = targetIntensity;
+        }
         DynamicGI.UpdateEnvironment();
         transitionCoroutine = null;
     }
@@ -90,7 +116,8 @@ public class WeatherCycle : MonoBehaviour
         {
             case 0: return morningSkybox;
             case 1: return eveningSkybox;
-            default: return nightSkybox;
+            case 2: return nightSkybox;
+            default: return morningSkybox;
         }
     }
     float GetIntensity(int weather)
@@ -99,7 +126,8 @@ public class WeatherCycle : MonoBehaviour
         {
             case 0: return morningIntensity;
             case 1: return eveningIntensity;
-            default: return nightIntensity;
+            case 2: return nightIntensity;
+            default: return morningIntensity;
         }
     }
 }
