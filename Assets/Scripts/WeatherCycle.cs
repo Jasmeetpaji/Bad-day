@@ -20,6 +20,7 @@ public class WeatherCycle : MonoBehaviour
     private float timer = 0f;
     private Coroutine transitionCoroutine;
     public int CurrentWeather => currentWeather;
+    public int CurrentDay { get; private set; } = 1;
     public string CurrentWeatherName
     {
         get
@@ -36,6 +37,7 @@ public class WeatherCycle : MonoBehaviour
     void Start()
     {
         ApplyWeatherInstantly(0);
+        CurrentDay = 1;
     }
     void Update()
     {
@@ -50,7 +52,13 @@ public class WeatherCycle : MonoBehaviour
     }
     public void SetWeather(int weather)
     {
-        currentWeather = Mathf.Clamp(weather, 0, 2);
+        weather = Mathf.Clamp(weather, 0, 2);
+        if (currentWeather == 2 && weather == 0)
+        {
+            CurrentDay++;
+            Debug.Log("A new day has started! Day: " + CurrentDay);
+        }
+        currentWeather = weather;
         if (transitionCoroutine != null)
             StopCoroutine(transitionCoroutine);
         transitionCoroutine = StartCoroutine(
@@ -66,13 +74,9 @@ public class WeatherCycle : MonoBehaviour
         currentWeather = weather;
         Material selectedSkybox = GetSkybox(weather);
         if (selectedSkybox != null)
-        {
             RenderSettings.skybox = selectedSkybox;
-        }
         if (sun != null)
-        {
             sun.intensity = GetIntensity(weather);
-        }
         DynamicGI.UpdateEnvironment();
     }
     IEnumerator ChangeWeather(int weather)
@@ -83,9 +87,7 @@ public class WeatherCycle : MonoBehaviour
         float targetIntensity = GetIntensity(weather);
         Material selectedSkybox = GetSkybox(weather);
         if (selectedSkybox != null)
-        {
             RenderSettings.skybox = selectedSkybox;
-        }
         float elapsed = 0f;
         while (elapsed < transitionDuration)
         {
@@ -104,9 +106,7 @@ public class WeatherCycle : MonoBehaviour
             yield return null;
         }
         if (sun != null)
-        {
             sun.intensity = targetIntensity;
-        }
         DynamicGI.UpdateEnvironment();
         transitionCoroutine = null;
     }
