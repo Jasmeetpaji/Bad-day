@@ -3,68 +3,67 @@ using UnityEngine.InputSystem;
 using TMPro;
 public class ScrapPickup : MonoBehaviour
 {
+    [Header("UI")]
     public TMP_Text interactionText;
     private ScrapInventory inventory;
-    private bool playerNearby;
+    private bool playerNearby = false;
     void Start()
     {
-        Debug.Log("ScrapPickup is running on: " + gameObject.name);
-        if (interactionText == null)
-            Debug.LogError("SCRAP ERROR: Interaction Text is not assigned!", this);
         if (interactionText != null)
             interactionText.gameObject.SetActive(false);
+        else
+            Debug.LogError("ScrapPickup: Assign Interaction Text!", this);
     }
     void Update()
     {
-        if (!playerNearby)
-            return;
-        if (Keyboard.current == null)
+        if (!playerNearby || inventory == null || Keyboard.current == null)
             return;
         if (Keyboard.current.eKey.wasPressedThisFrame)
         {
-            Debug.Log("E pressed near scrap!");
-            if (inventory == null)
-            {
-                Debug.LogError("SCRAP ERROR: Player has no ScrapInventory!");
-                return;
-            }
             if (inventory.TryCollectScrap())
             {
-                Debug.Log("SCRAP COLLECTED!");
+                Debug.Log("Scrap collected!");
+                playerNearby = false;
+                if (interactionText != null)
+                    interactionText.gameObject.SetActive(false);
                 Destroy(gameObject);
             }
             else
             {
-                interactionText.text = "Your scrap inventory is full!";
+                ShowText("Your inventory is full!");
             }
         }
     }
     void OnTriggerEnter(Collider other)
     {
-        Debug.Log("Something entered scrap trigger: " + other.name);
-        if (!other.CompareTag("Player"))
+        ScrapInventory foundInventory =
+            other.GetComponentInParent<ScrapInventory>();
+        if (foundInventory == null)
             return;
-        inventory = other.GetComponent<ScrapInventory>();
-        if (inventory == null)
-            inventory = other.GetComponentInParent<ScrapInventory>();
-        if (inventory == null)
-        {
-            Debug.LogError("SCRAP ERROR: ScrapInventory not found on Player!");
-            return;
-        }
+        inventory = foundInventory;
         playerNearby = true;
-        if (interactionText != null)
-        {
-            interactionText.text = "Press E to collect scrap";
-            interactionText.gameObject.SetActive(true);
-        }
+        ShowText(
+            inventory.currentScraps >= inventory.maxScraps
+            ? "Your inventory is full!"
+            : "Press E to collect scrap"
+        );
+        Debug.Log("Player entered scrap area.");
     }
     void OnTriggerExit(Collider other)
     {
-        if (!other.CompareTag("Player"))
+        ScrapInventory foundInventory =
+            other.GetComponentInParent<ScrapInventory>();
+        if (foundInventory == null || foundInventory != inventory)
             return;
         playerNearby = false;
         if (interactionText != null)
             interactionText.gameObject.SetActive(false);
+    }
+    void ShowText(string message)
+    {
+        if (interactionText == null)
+            return;
+        interactionText.text = message;
+        interactionText.gameObject.SetActive(true);
     }
 }

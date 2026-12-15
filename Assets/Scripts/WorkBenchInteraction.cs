@@ -5,32 +5,33 @@ using TMPro;
 using System.Collections;
 public class WorkbenchInteraction : MonoBehaviour
 {
-    [Header("UI References")]
+    [Header("UI")]
     public TMP_Text workbenchPrompt;
     public Image blackScreen;
     [Header("Audio")]
     public AudioSource workbenchAudio;
     [Header("Player")]
     public Behaviour playerMovement;
-    [Header("Weather Manager")]
+    public ScrapInventory scrapInventory;
+    [Header("Weather")]
     public WeatherCycle weatherCycle;
     [Header("Car Health")]
     public CarHealth carHealth;
     public float healthIncrease = 20f;
-    [Header("Settings")]
+    [Header("Workbench Settings")]
+    public int scrapCost = 5;
     public float fadeDuration = 2f;
     public float extraBlackScreenTime = 1f;
     public float messageDuration = 2.5f;
-    private bool playerNearby = false;
-    private bool working = false;
+    private bool playerNearby;
+    private bool working;
     private int availableOnDay = 1;
     private Coroutine messageCoroutine;
     void Start()
     {
         if (workbenchPrompt != null)
         {
-            workbenchPrompt.text =
-                "Press E to work on the car parts";
+            workbenchPrompt.text = "Press E to work on the car parts";
             workbenchPrompt.gameObject.SetActive(false);
         }
         if (blackScreen != null)
@@ -48,41 +49,54 @@ public class WorkbenchInteraction : MonoBehaviour
             return;
         if (!Keyboard.current.eKey.wasPressedThisFrame)
             return;
-        if (weatherCycle == null)
+        if (scrapInventory == null)
         {
-            Debug.LogError("WeatherCycle is not assigned!");
+            ShowMessage("Scrap inventory is missing!");
+            Debug.LogError("Assign ScrapInventory in the Inspector!");
             return;
         }
-        int currentDay = weatherCycle.CurrentDay;
-        if (currentDay < availableOnDay)
+        if (scrapInventory.currentScraps < scrapCost)
+        {
+            ShowMessage("You need 5 scraps to work on the car!");
+            return;
+        }
+        if (weatherCycle == null)
+        {
+            ShowMessage("Weather system is missing!");
+            return;
+        }
+        if (weatherCycle.CurrentDay < availableOnDay)
         {
             ShowMessage("You've already worked on the car today!");
             return;
         }
-        availableOnDay = currentDay + 1;
+        if (!scrapInventory.SpendScraps(scrapCost))
+            return;
+        availableOnDay = weatherCycle.CurrentDay + 1;
         StartCoroutine(WorkSequence());
     }
     void OnTriggerEnter(Collider other)
     {
-        if (other.CompareTag("Player") && !working)
+        ScrapInventory foundInventory =
+            other.GetComponentInParent<ScrapInventory>();
+        if (foundInventory == null)
+            return;
+        playerNearby = true;
+        if (workbenchPrompt != null && !working)
         {
-            playerNearby = true;
-            if (workbenchPrompt != null)
-            {
-                workbenchPrompt.text =
-                    "Press E to work on the car parts";
-                workbenchPrompt.gameObject.SetActive(true);
-            }
+            workbenchPrompt.text = "Press E to work on the car parts";
+            workbenchPrompt.gameObject.SetActive(true);
         }
     }
     void OnTriggerExit(Collider other)
     {
-        if (other.CompareTag("Player"))
-        {
-            playerNearby = false;
-            if (workbenchPrompt != null)
-                workbenchPrompt.gameObject.SetActive(false);
-        }
+        ScrapInventory foundInventory =
+            other.GetComponentInParent<ScrapInventory>();
+        if (foundInventory == null)
+            return;
+        playerNearby = false;
+        if (workbenchPrompt != null)
+            workbenchPrompt.gameObject.SetActive(false);
     }
     void ShowMessage(string message)
     {
@@ -90,9 +104,7 @@ public class WorkbenchInteraction : MonoBehaviour
             return;
         if (messageCoroutine != null)
             StopCoroutine(messageCoroutine);
-        messageCoroutine = StartCoroutine(
-            MessageSequence(message)
-        );
+        messageCoroutine = StartCoroutine(MessageSequence(message));
     }
     IEnumerator MessageSequence(string message)
     {
@@ -100,20 +112,14 @@ public class WorkbenchInteraction : MonoBehaviour
         workbenchPrompt.gameObject.SetActive(true);
         yield return new WaitForSeconds(messageDuration);
         if (playerNearby && !working)
-        {
-            workbenchPrompt.text =
-                "Press E to work on the car parts";
-        }
+            workbenchPrompt.text = "Press E to work on the car parts";
         else
-        {
             workbenchPrompt.gameObject.SetActive(false);
-        }
         messageCoroutine = null;
     }
     IEnumerator WorkSequence()
     {
         working = true;
-        playerNearby = false;
         if (workbenchPrompt != null)
             workbenchPrompt.gameObject.SetActive(false);
         if (playerMovement != null)
@@ -124,8 +130,7 @@ public class WorkbenchInteraction : MonoBehaviour
             blackScreen.transform.SetAsLastSibling();
             yield return StartCoroutine(Fade(0f, 1f));
         }
-        if (workbenchAudio != null &&
-            workbenchAudio.clip != null)
+        if (workbenchAudio != null && workbenchAudio.clip != null)
         {
             workbenchAudio.Play();
             yield return new WaitForSecondsRealtime(
@@ -134,20 +139,14 @@ public class WorkbenchInteraction : MonoBehaviour
         }
         else
         {
-            Debug.LogWarning("No workbench audio clip assigned!");
+            Debug.LogWarning("Workbench audio is not assigned!");
             yield return new WaitForSecondsRealtime(2f);
         }
         if (carHealth != null)
-        {
             carHealth.AddHealth(healthIncrease);
-        }
         else
-        {
-            Debug.LogWarning("CarHealth is not assigned!");
-        }
-        yield return new WaitForSecondsRealtime(
-            extraBlackScreenTime
-        );
+            Debug.LogError("CarHealth is not assigned!");
+        yield return new WaitForSecondsRealtime(extraBlackScreenTime);
         if (blackScreen != null)
             yield return StartCoroutine(Fade(1f, 0f));
         if (playerMovement != null)
