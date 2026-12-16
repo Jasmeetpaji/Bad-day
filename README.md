@@ -24,5 +24,20 @@ This game is based on the a man who's car breaks down while travelling. he sets 
 4. Press **E** to collect the fuel cans in the abandoned house.
 5. Press **F** to fill up the Tank.
 
+## Dependencies
+Unity 6
+C#
+Visual Studio Code
+TextMeshPro
+Unity 3D physics
+Unity AI navigation
+Git and GitHub
+
 ## How to Access the Game
 This link is for the downloadable version of the game on Itch.io: https://jasmeetsingh.itch.io/bad-day
+
+## Executing the program
+Once the folder is downloaded,extract the zip file onto your computer
+In the folder "Bad Day",Run
+Bad Day.unity.exe
+Press play in the main menu. Utilize the controls listen above and good luck escaping!
