@@ -1,5 +1,7 @@
 using UnityEngine;
 using UnityEngine.UI;
+using UnityEngine.SceneManagement;
+using TMPro;
 using System.Collections;
 public class CarIntroCutscene : MonoBehaviour
 {
@@ -14,8 +16,25 @@ public class CarIntroCutscene : MonoBehaviour
     public float yawAmount = 2f;
     public float rollAmount = 1.5f;
     public float pitchAmount = 0.5f;
+    [Header("Dialogues")]
+    public TMP_Text dialogueText;
+    [TextArea(2, 4)]
+    public string[] dialogues =
+    {
+        "Come on... we're almost there.",
+        "Wait... what's that sound?",
+        "No, no, no... NOT NOW!",
+        "The engine... it just died!",
+        "Come on! Start! PLEASE!",
+        "Damn it... we're stranded.",
+        "Looks like I'll have to find some parts and fix this thing."
+    };
+    public float dialogueDisplayTime = 3f;
     [Header("Black Screen")]
     public Image blackScreen;
+    [Header("Scene Transition")]
+    public string nextSceneName = "MainGame";
+    public float blackScreenWaitTime = 2f;
     private bool cutsceneRunning;
     private bool previousKinematicState;
     private RigidbodyConstraints previousConstraints;
@@ -26,11 +45,14 @@ public class CarIntroCutscene : MonoBehaviour
     {
         if (carRigidbody == null || blackScreen == null)
         {
-            Debug.LogError("Assign the Car Rigidbody and Black Screen Image!");
+            Debug.LogError(
+                "Assign the Car Rigidbody and Black Screen Image!"
+            );
             enabled = false;
             return;
         }
-        carController = carRigidbody.GetComponent<CarController>();
+        carController =
+            carRigidbody.GetComponent<CarController>();
         if (carController != null)
             carController.enabled = false;
         previousKinematicState = carRigidbody.isKinematic;
@@ -46,9 +68,12 @@ public class CarIntroCutscene : MonoBehaviour
         carRigidbody.constraints = RigidbodyConstraints.None;
         blackScreen.gameObject.SetActive(true);
         blackScreen.raycastTarget = true;
-        Color color = Color.black;
-        color.a = 0f;
-        blackScreen.color = color;
+        blackScreen.color = new Color(0f, 0f, 0f, 0f);
+        if (dialogueText != null)
+        {
+            dialogueText.text = "";
+            dialogueText.gameObject.SetActive(true);
+        }
         cutsceneRunning = true;
         StartCoroutine(PlayCutscene());
     }
@@ -57,33 +82,64 @@ public class CarIntroCutscene : MonoBehaviour
         if (!cutsceneRunning)
             return;
         Vector3 movement =
-            drivingDirection * drivingSpeed * Time.fixedDeltaTime;
+            drivingDirection *
+            drivingSpeed *
+            Time.fixedDeltaTime;
         carRigidbody.MovePosition(
             carRigidbody.position + movement
         );
-        float wobble = Mathf.Sin(Time.fixedTime * wobbleSpeed);
+        float wobble =
+            Mathf.Sin(Time.fixedTime * wobbleSpeed);
         Quaternion wobbleRotation = Quaternion.Euler(
-            Mathf.Sin(Time.fixedTime * wobbleSpeed * 0.8f) * pitchAmount,
+            Mathf.Sin(Time.fixedTime * wobbleSpeed * 0.8f)
+                * pitchAmount,
             wobble * yawAmount,
             wobble * rollAmount
         );
-        carRigidbody.MoveRotation(startingRotation * wobbleRotation);
+        carRigidbody.MoveRotation(
+            startingRotation * wobbleRotation
+        );
     }
     IEnumerator PlayCutscene()
     {
-        yield return new WaitForSeconds(cutsceneDuration);
-        cutsceneRunning = false;
+        float elapsedTime = 0f;
+        if (dialogueText != null)
+        {
+            foreach (string dialogue in dialogues)
+            {
+                dialogueText.text = dialogue;
+                yield return new WaitForSeconds(
+                    dialogueDisplayTime
+                );
+                elapsedTime += dialogueDisplayTime;
+            }
+            dialogueText.text = "";
+            dialogueText.gameObject.SetActive(false);
+        }
+        if (elapsedTime < cutsceneDuration)
+        {
+            yield return new WaitForSeconds(
+                cutsceneDuration - elapsedTime
+            );
+        }
         float timer = 0f;
         while (timer < fadeDuration)
         {
             timer += Time.unscaledDeltaTime;
-            float alpha = Mathf.Clamp01(timer / fadeDuration);
-            blackScreen.color = new Color(0f, 0f, 0f, alpha);
+            float alpha = Mathf.Clamp01(
+                timer / fadeDuration
+            );
+            blackScreen.color = new Color(
+                0f, 0f, 0f, alpha
+            );
             yield return null;
         }
         blackScreen.color = Color.black;
-        carRigidbody.isKinematic = previousKinematicState;
-        carRigidbody.constraints = previousConstraints;
-        Debug.Log("Cutscene finished - black screen displayed!");
+        cutsceneRunning = false;
+        Debug.Log("Car intro finished. Loading MainGame...");
+        yield return new WaitForSecondsRealtime(
+            blackScreenWaitTime
+        );
+        SceneManager.LoadScene(nextSceneName);
     }
 }
