@@ -5,20 +5,22 @@ using TMPro;
 using System.Collections;
 public class CarDrivingInteraction : MonoBehaviour
 {
-    [Header("UI References")]
+    [Header("UI")]
     public TMP_Text interactionText;
     public Image blackScreen;
-    [Header("Car Health")]
+    [Header("Car Requirements")]
     public CarHealth carHealth;
+    public FuelInventory fuelInventory;
     [Header("Player")]
     public Behaviour playerMovement;
-    [Header("Car Audio")]
+    [Header("Audio")]
     public AudioSource carAudio;
     [Header("Settings")]
     public float fadeDuration = 2f;
     public float extraBlackScreenTime = 1f;
     public float messageDuration = 2.5f;
     private bool playerNearby = false;
+    private bool carFueled = false;
     private bool driving = false;
     private Coroutine messageCoroutine;
     void Start()
@@ -36,18 +38,41 @@ public class CarDrivingInteraction : MonoBehaviour
     {
         if (!playerNearby || driving || Keyboard.current == null)
             return;
-        if (Keyboard.current.eKey.wasPressedThisFrame)
+        UpdatePrompt();
+        if (Keyboard.current.fKey.wasPressedThisFrame)
         {
-            if (carHealth == null)
+            if (carHealth == null || carHealth.currentHealth < carHealth.maxHealth)
             {
-                Debug.LogError("CarHealth is not assigned!");
+                ShowMessage("Repair the car completely before refuelling!");
                 return;
             }
-            if (carHealth.currentHealth < carHealth.maxHealth)
+            if (carFueled)
             {
-                ShowMessage(
-                    "The car is still broken! Fix it before driving."
-                );
+                ShowMessage("The car is already full of fuel!");
+                return;
+            }
+            if (fuelInventory == null || !fuelInventory.hasFuelCan)
+            {
+                ShowMessage("You need to find a fuel can first!");
+                return;
+            }
+            if (fuelInventory.UseFuelCan())
+            {
+                carFueled = true;
+                ShowMessage("Car refuelled successfully!");
+                Debug.Log("Car is now fully refuelled!");
+            }
+        }
+        if (Keyboard.current.eKey.wasPressedThisFrame)
+        {
+            if (carHealth == null || carHealth.currentHealth < carHealth.maxHealth)
+            {
+                ShowMessage("The car is still broken! Fix it first!");
+                return;
+            }
+            if (!carFueled)
+            {
+                ShowMessage("The car has no fuel! Refuel it first!");
                 return;
             }
             StartCoroutine(DriveSequence());
@@ -55,32 +80,41 @@ public class CarDrivingInteraction : MonoBehaviour
     }
     void OnTriggerEnter(Collider other)
     {
-        if (!other.CompareTag("Player") || driving)
+        FuelInventory foundInventory =
+            other.GetComponentInParent<FuelInventory>();
+        if (foundInventory == null)
             return;
+        fuelInventory = foundInventory;
         playerNearby = true;
         UpdatePrompt();
     }
     void OnTriggerExit(Collider other)
     {
-        if (!other.CompareTag("Player"))
+        FuelInventory foundInventory =
+            other.GetComponentInParent<FuelInventory>();
+        if (foundInventory == null || foundInventory != fuelInventory)
             return;
         playerNearby = false;
         if (interactionText != null)
             interactionText.gameObject.SetActive(false);
-        if (messageCoroutine != null)
-        {
-            StopCoroutine(messageCoroutine);
-            messageCoroutine = null;
-        }
     }
     void UpdatePrompt()
     {
-        if (interactionText == null || carHealth == null)
+        if (interactionText == null || driving)
             return;
-        interactionText.text =
-            carHealth.currentHealth >= carHealth.maxHealth
-            ? "Press E to drive the car"
-            : "Press E to drive (Car needs repairs)";
+        if (carHealth == null ||
+            carHealth.currentHealth < carHealth.maxHealth)
+        {
+            interactionText.text = "The car needs repairs!";
+        }
+        else if (!carFueled)
+        {
+            interactionText.text = "Press F to fill up the car";
+        }
+        else
+        {
+            interactionText.text = "Press E to drive the car";
+        }
         interactionText.gameObject.SetActive(true);
     }
     void ShowMessage(string message)
@@ -89,25 +123,22 @@ public class CarDrivingInteraction : MonoBehaviour
             return;
         if (messageCoroutine != null)
             StopCoroutine(messageCoroutine);
-        messageCoroutine = StartCoroutine(
-            MessageSequence(message)
-        );
+        messageCoroutine = StartCoroutine(MessageSequence(message));
     }
     IEnumerator MessageSequence(string message)
     {
         interactionText.text = message;
         interactionText.gameObject.SetActive(true);
         yield return new WaitForSeconds(messageDuration);
+        messageCoroutine = null;
         if (playerNearby && !driving)
             UpdatePrompt();
         else
             interactionText.gameObject.SetActive(false);
-        messageCoroutine = null;
     }
     IEnumerator DriveSequence()
     {
         driving = true;
-        playerNearby = false;
         if (interactionText != null)
             interactionText.gameObject.SetActive(false);
         if (playerMovement != null)
@@ -125,14 +156,7 @@ public class CarDrivingInteraction : MonoBehaviour
                 carAudio.clip.length
             );
         }
-        else
-        {
-            Debug.LogWarning("No car audio clip assigned!");
-            yield return new WaitForSecondsRealtime(2f);
-        }
-        yield return new WaitForSecondsRealtime(
-            extraBlackScreenTime
-        );
+        yield return new WaitForSecondsRealtime(extraBlackScreenTime);
     }
     IEnumerator Fade(float start, float end)
     {
